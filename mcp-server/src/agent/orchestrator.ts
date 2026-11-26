@@ -1,19 +1,3 @@
-/**
- * Agent Orchestrator — the "brain" of the support copilot.
- *
- * Flow:
- *   1. Receive user message + conversation history
- *   2. Send to LLM with system prompt + tool definitions
- *   3. If LLM returns tool_calls → execute them, append results, loop back to 2
- *   4. If LLM returns a text response → return it as the final answer
- *
- * The LLM decides which tools to call based on the user's message and the
- * tool descriptions. This is NOT if/else routing — it's LLM-driven delegation.
- *
- * Tools are called directly (not through MCP protocol) since the agent
- * and tools live in the same process. The MCP server exists for external clients.
- */
-
 import OpenAI from "openai";
 import type {
   ChatCompletionMessageParam,
@@ -21,6 +5,7 @@ import type {
 } from "openai/resources/chat/completions.js";
 import { config } from "../config.js";
 import type { OrderStatus, ProductCategory } from "../db/models.js";
+import { cancelOrder } from "../tools/cancel-order.js";
 import { orderLookup } from "../tools/order-lookup.js";
 import { inventoryCheck } from "../tools/inventory-check.js";
 import { policySearch } from "../tools/policy-search.js";
@@ -33,9 +18,18 @@ export interface ConversationMessage {
   content: string;
 }
 
+export interface PendingAction {
+  tool: "cancel_order";
+  order_id: string;
+  reason?: string;
+  total_amount: number;
+  items: { product_name: string; quantity: number }[];
+}
+
 export interface OrchestratorResult {
   response: string;
   toolCalls: ToolCallRecord[];
+  pendingAction?: PendingAction;
 }
 
 export interface ToolCallRecord {
@@ -44,7 +38,7 @@ export interface ToolCallRecord {
   result: string;
 }
 
-// ─── Tool Definitions (OpenAI function calling format) ───────────────────────
+// ─── Tool Definitions ────────────────────────────────────────────────────────
 
 const TOOLS: ChatCompletionTool[] = [
   {
@@ -137,13 +131,31 @@ const TOOLS: ChatCompletionTool[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "cancel_order",
+      description:
+        "Cancel a customer order by order ID and restore product stock. " +
+        "Only works if the order status is 'pending' or 'processing'. " +
+        "Always check the order first or verify eligibility.",
+      parameters: {
+        type: "object",
+        properties: {
+          order_id: {
+            type: "string",
+            description: "Order ID to cancel, e.g. ORD-1001",
+          },
+          reason: {
+            type: "string",
+            description: "Optional cancellation reason provided by the customer",
+          },
+        },
+        required: ["order_id"],
+      },
+    },
+  },
 ];
-
-// NOTE: response_draft is intentionally excluded from the orchestrator's tool list.
-// The agentic loop already handles final response synthesis — when the LLM has all
-// tool results, it produces a text response (no tool_calls) and the loop exits.
-// Including response_draft caused infinite loops: the LLM would call it, see the
-// result, then call more tools instead of stopping.
 
 // ─── Tool Executor ───────────────────────────────────────────────────────────
 
@@ -187,9 +199,17 @@ async function executeTool(
       return results.results
         .map(
           (chunk) =>
-            `[Source: ${chunk.source}, Relevance: ${(chunk.score * 100).toFixed(1)}%]\n${chunk.text}`
+            `[Source: ${chunk.source}, Relevance: ${(chunk.score * 100).toFixed(1)}\%]\n${chunk.text}`
         )
         .join("\n\n---\n\n");
+    }
+
+    case "cancel_order": {
+      const result = cancelOrder(
+        args.order_id as string,
+        args.reason as string | undefined
+      );
+      return JSON.stringify(result, null, 2);
     }
 
     default:
@@ -199,25 +219,18 @@ async function executeTool(
 
 // ─── Orchestrator ────────────────────────────────────────────────────────────
 
-const MAX_ITERATIONS = 5; // Safety limit to prevent infinite loops
+const MAX_ITERATIONS = 5;
 
-/**
- * Run the agent orchestrator.
- *
- * Takes a user message and optional conversation history,
- * runs the agentic tool-calling loop, and returns the final response
- * along with a record of all tool calls made.
- */
 export async function orchestrate(
   userMessage: string,
-  conversationHistory: ConversationMessage[] = []
+  conversationHistory: ConversationMessage[] = [],
+  confirmed = false
 ): Promise<OrchestratorResult> {
   const client = new OpenAI({
     baseURL: config.llm.baseUrl,
     apiKey: config.llm.apiKey,
   });
 
-  // Build message history
   const messages: ChatCompletionMessageParam[] = [
     { role: "system", content: ORCHESTRATOR_SYSTEM_PROMPT },
     ...conversationHistory.map((msg) => ({
@@ -234,7 +247,7 @@ export async function orchestrate(
       model: config.llm.model,
       messages,
       tools: TOOLS,
-      temperature: 0.3, // Lower temperature for more deterministic tool selection
+      temperature: 0.3,
     });
 
     const choice = response.choices[0];
@@ -247,17 +260,52 @@ export async function orchestrate(
 
     const assistantMessage = choice.message;
 
-    // If the LLM wants to call tools
     if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
-      // Add assistant message with tool calls to history
       messages.push(assistantMessage);
 
-      // Execute each tool call
       for (const toolCall of assistantMessage.tool_calls) {
         const args = JSON.parse(toolCall.function.arguments) as Record<
           string,
           unknown
         >;
+
+        // ─── Human-in-the-Loop Guardrail for Destructive Mutations ─────────
+        if (toolCall.function.name === "cancel_order" && !confirmed) {
+          const orderId = String(args.order_id || "").trim().toUpperCase();
+          const matchingOrders = orderLookup({ order_id: orderId });
+          const targetOrder = matchingOrders[0];
+
+          if (
+            targetOrder &&
+            (targetOrder.status === "pending" ||
+              targetOrder.status === "processing")
+          ) {
+            console.log(
+              `  [HITL Guardrail] Paused cancel_order(${orderId}) pending user confirmation`
+            );
+
+            toolCallRecords.push({
+              tool: "cancel_order (awaiting_approval)",
+              args,
+              result: `Paused for user confirmation on order ${orderId}`,
+            });
+
+            return {
+              response: `I verified that order **${orderId}** is currently **${targetOrder.status}** and eligible for cancellation. Please confirm below to cancel the order and restock the items.`,
+              toolCalls: toolCallRecords,
+              pendingAction: {
+                tool: "cancel_order",
+                order_id: orderId,
+                reason: args.reason as string | undefined,
+                total_amount: targetOrder.total_amount,
+                items: targetOrder.items.map((i) => ({
+                  product_name: i.product_name,
+                  quantity: i.quantity,
+                })),
+              },
+            };
+          }
+        }
 
         console.log(
           `  [Tool] ${toolCall.function.name}(${JSON.stringify(args)})`
@@ -265,7 +313,6 @@ export async function orchestrate(
 
         const result = await executeTool(toolCall.function.name, args);
 
-        // Record the tool call
         toolCallRecords.push({
           tool: toolCall.function.name,
           args,
@@ -275,7 +322,6 @@ export async function orchestrate(
               : result,
         });
 
-        // Add tool result to message history
         messages.push({
           role: "tool",
           tool_call_id: toolCall.id,
@@ -283,12 +329,9 @@ export async function orchestrate(
         });
       }
 
-      // Loop back — the LLM will see the tool results and either
-      // call more tools or produce a final response
       continue;
     }
 
-    // No tool calls — this is the final response
     return {
       response:
         assistantMessage.content ||
@@ -297,7 +340,6 @@ export async function orchestrate(
     };
   }
 
-  // Hit max iterations — return what we have
   return {
     response:
       "I gathered some information but reached my processing limit. " +

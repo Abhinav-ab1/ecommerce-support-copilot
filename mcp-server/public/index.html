@@ -1,732 +1,561 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>E-COMMERCE SUPPORT COPILOT</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-/* ─── RESET + BASE ──────────────────────────────────────────────────────── */
-*, *::before, *::after {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  border-radius: 0;
-}
-
-html {
-  font-size: 13px;
-  background: #f1efe9;
-  color: #1a1a1a;
-}
-
-body {
-  font-family: 'JetBrains Mono', monospace;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* ─── HAZARD STRIPE ─────────────────────────────────────────────────────── */
-.hazard-stripe {
-  height: 6px;
-  background: repeating-linear-gradient(
-    -45deg,
-    #f5e642,
-    #f5e642 10px,
-    #1a1a1a 10px,
-    #1a1a1a 20px
-  );
-  background-size: 28px 28px;
-  animation: stripeSlide 20s linear infinite;
-}
-
-@keyframes stripeSlide {
-  to { background-position: 280px 0; }
-}
-
-/* ─── HEADER ────────────────────────────────────────────────────────────── */
-.header {
-  border-bottom: 2px solid #1a1a1a;
-  padding: 12px 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  animation: fadeSlideDown 0.6s ease;
-}
-
-@keyframes fadeSlideDown {
-  from { opacity: 0; transform: translateY(-20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.header-title {
-  font-family: 'Archivo Black', sans-serif;
-  font-size: 1.1rem;
-  letter-spacing: -0.02em;
-  line-height: 0.95;
-}
-
-.header-title span {
-  color: #e23636;
-}
-
-.header-metrics {
-  display: flex;
-  gap: 16px;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  color: #888888;
-}
-
-.metric {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.metric-value {
-  color: #1a1a1a;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.status-dot {
-  width: 6px;
-  height: 6px;
-  background: #2d8a4e;
-  display: inline-block;
-  animation: pulse 2s infinite;
-}
-
-.status-dot.inactive {
-  background: #888888;
-  animation: none;
-}
-
-.status-dot.error {
-  background: #e23636;
-  animation: pulse 1s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-
-/* ─── STRUCTURAL MARKERS ────────────────────────────────────────────────── */
-.struct-marker {
-  font-size: 10px;
-  color: #888888;
-  letter-spacing: 0.1em;
-  padding: 4px 16px;
-  border-bottom: 1px dashed rgba(26,26,26,0.15);
-}
-
-/* ─── CHAT AREA ─────────────────────────────────────────────────────────── */
-.chat-container {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.messages {
-  flex: 1;
-  padding: 8px 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.message {
-  padding: 10px 16px;
-  border-bottom: 1px dashed rgba(26,26,26,0.1);
-  animation: fadeSlideRight 0.4s ease;
-  transition: background 0.15s ease;
-  line-height: 1.55;
-}
-
-@keyframes fadeSlideRight {
-  from { opacity: 0; transform: translateX(-15px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-.message:hover {
-  background: rgba(26,26,26,0.03);
-}
-
-.message-prefix {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  font-weight: 700;
-  margin-bottom: 4px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.message-prefix.user {
-  color: #1a1a1a;
-}
-
-.message-prefix.agent {
-  color: #2d8a4e;
-}
-
-.message-prefix .timestamp {
-  font-weight: 300;
-  color: #888888;
-  letter-spacing: 0.1em;
-}
-
-.message-body {
-  font-size: 14px;
-  font-weight: 400;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* ─── TOOL CALLS ────────────────────────────────────────────────────────── */
-.tool-calls {
-  margin: 6px 0;
-  padding: 8px 12px;
-  border: 2px solid #1a1a1a;
-  background: rgba(26,26,26,0.04);
-  font-size: 11px;
-}
-
-.tool-calls-header {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  color: #888888;
-  margin-bottom: 6px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tool-call {
-  padding: 3px 0;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.tool-call-arrow {
-  color: #e23636;
-  font-weight: 700;
-}
-
-.tool-call-name {
-  color: #e23636;
-  font-weight: 600;
-}
-
-.tool-call-args {
-  color: #888888;
-  font-weight: 300;
-}
-
-.tool-call-status {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* ─── TIMING BAR ────────────────────────────────────────────────────────── */
-.timing-bar {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: #888888;
-  padding: 4px 16px;
-  text-align: right;
-}
-
-.timing-bar .timing-value {
-  color: #1a1a1a;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ─── LOADING ───────────────────────────────────────────────────────────── */
-.loading {
-  padding: 10px 16px;
-  font-size: 11px;
-  color: #888888;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  animation: fadeSlideRight 0.3s ease;
-}
-
-.loading-cursor {
-  display: inline-block;
-  width: 7px;
-  height: 14px;
-  background: #2d8a4e;
-  animation: blink 1s step-end infinite;
-}
-
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-/* ─── SUGGESTED QUERIES ─────────────────────────────────────────────────── */
-.suggestions {
-  padding: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.suggestions-label {
-  width: 100%;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  color: #888888;
-  margin-bottom: 4px;
-}
-
-.suggestion {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  padding: 6px 10px;
-  border: 2px solid #1a1a1a;
-  background: transparent;
-  color: #1a1a1a;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.suggestion:hover {
-  background: #1a1a1a;
-  color: #f1efe9;
-  transform: translate(-2px, -2px);
-  box-shadow: 2px 2px 0 #1a1a1a;
-}
-
-/* ─── INPUT ─────────────────────────────────────────────────────────────── */
-.input-area {
-  border-top: 2px solid #1a1a1a;
-  padding: 12px 16px;
-  display: flex;
-  gap: 8px;
-  background: #f1efe9;
-  position: sticky;
-  bottom: 0;
-}
-
-.input-area input {
-  flex: 1;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 14px;
-  padding: 10px 12px;
-  border: 2px solid #1a1a1a;
-  background: transparent;
-  color: #1a1a1a;
-  outline: none;
-}
-
-.input-area input::placeholder {
-  color: #888888;
-}
-
-.input-area input:focus {
-  background: rgba(26,26,26,0.03);
-}
-
-.input-area button {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  padding: 10px 20px;
-  border: 2px solid #1a1a1a;
-  background: #1a1a1a;
-  color: #f1efe9;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.input-area button:hover {
-  background: #e23636;
-  border-color: #e23636;
-}
-
-.input-area button:disabled {
-  background: #888888;
-  border-color: #888888;
-  cursor: not-allowed;
-}
-
-/* ─── WELCOME ───────────────────────────────────────────────────────────── */
-.welcome {
-  padding: 24px 16px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.welcome h2 {
-  font-family: 'Archivo Black', sans-serif;
-  font-size: clamp(1.8rem, 4vw, 3rem);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  margin-bottom: 12px;
-}
-
-.welcome p {
-  font-size: 12px;
-  color: #888888;
-  max-width: 500px;
-  line-height: 1.6;
-}
-
-.welcome .tools-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 16px;
-  max-width: 500px;
-}
-
-.tool-card {
-  border: 2px solid #1a1a1a;
-  padding: 10px 12px;
-  transition: all 0.15s ease;
-}
-
-.tool-card:hover {
-  transform: translate(-3px, -3px);
-  box-shadow: 3px 3px 0 #1a1a1a;
-}
-
-.tool-card-name {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #e23636;
-}
-
-.tool-card-desc {
-  font-size: 10px;
-  color: #888888;
-  margin-top: 4px;
-  line-height: 1.4;
-}
-
-/* ─── FOOTER ────────────────────────────────────────────────────────────── */
-.footer {
-  font-size: 10px;
-  color: #888888;
-  letter-spacing: 0.1em;
-  padding: 6px 16px;
-  border-top: 1px dashed rgba(26,26,26,0.15);
-  display: flex;
-  justify-content: space-between;
-}
-
-/* ─── RESPONSIVE ────────────────────────────────────────────────────────── */
-@media (max-width: 768px) {
-  .header-metrics { display: none; }
-  .welcome .tools-grid { grid-template-columns: 1fr; }
-  .suggestions { flex-direction: column; }
-}
-
-@media (max-width: 480px) {
-  .header-title { font-size: 0.9rem; }
-  .input-area button span.btn-label { display: none; }
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaCart — AI-Powered Storefront & MCP Support Copilot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
-<!-- HAZARD STRIPE -->
-<div class="hazard-stripe"></div>
+  <!-- Top Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          N
+        </div>
+        <div>
+          <span class="font-bold text-lg tracking-tight text-slate-900">NovaCart</span>
+          <span class="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+            MCP + RAG Storefront
+          </span>
+        </div>
+      </div>
 
-<!-- HEADER -->
-<div class="header">
-  <div class="header-title">E-COMMERCE SUPPORT <span>COPILOT</span></div>
-  <div class="header-metrics">
-    <div class="metric">
-      <span class="status-dot" id="statusDot"></span>
-      <span id="statusLabel">READY</span>
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-2 bg-slate-100 p-1 rounded-lg">
+        <button id="tab-store" onclick="switchTab('store')" class="px-3.5 py-1.5 text-sm font-medium rounded-md bg-white text-slate-900 shadow-sm transition">
+          Storefront
+        </button>
+        <button id="tab-orders" onclick="switchTab('orders')" class="px-3.5 py-1.5 text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition">
+          My Orders <span id="orders-badge" class="ml-1 text-xs bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+      </nav>
+
+      <!-- Cart & AI Copilot Triggers -->
+      <div class="flex items-center gap-3">
+        <button onclick="toggleCart()" class="relative px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-2 transition">
+          <span>Cart</span>
+          <span id="cart-count" class="bg-indigo-600 text-white text-xs font-semibold px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="toggleCopilot(true)" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm flex items-center gap-2 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>AI Copilot</span>
+        </button>
+      </div>
     </div>
-    <div class="metric">
-      MESSAGES: <span class="metric-value" id="msgCount">0</span>
-    </div>
-    <div class="metric">
-      TOOLS: <span class="metric-value" id="toolCount">0</span>
-    </div>
-    <div class="metric">
-      LAST: <span class="metric-value" id="lastTiming">---</span>MS
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- STOREFRONT VIEW -->
+    <section id="view-store">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Catalog</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Live SQLite inventory — place an order, then ask the AI Copilot to track or cancel it.</p>
+        </div>
+        <div class="flex flex-wrap gap-2" id="category-filters">
+          <button onclick="filterCategory('all')" class="cat-btn active px-3 py-1.5 text-xs font-medium rounded-full bg-slate-900 text-white" data-cat="all">All</button>
+          <button onclick="filterCategory('electronics')" class="cat-btn px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-100" data-cat="electronics">Electronics</button>
+          <button onclick="filterCategory('clothing')" class="cat-btn px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-100" data-cat="clothing">Clothing</button>
+          <button onclick="filterCategory('home_garden')" class="cat-btn px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-100" data-cat="home_garden">Home & Garden</button>
+          <button onclick="filterCategory('sports')" class="cat-btn px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-100" data-cat="sports">Sports</button>
+          <button onclick="filterCategory('books')" class="cat-btn px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-100" data-cat="books">Books</button>
+        </div>
+      </div>
+
+      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+    </section>
+
+    <!-- ORDERS VIEW -->
+    <section id="view-orders" class="hidden">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Recent Orders</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Click "Cancel via AI" on any eligible order to test Human-in-the-Loop approval guardrails.</p>
+        </div>
+        <button onclick="loadOrders()" class="px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-50">
+          Refresh DB
+        </button>
+      </div>
+
+      <div id="orders-list" class="space-y-4"></div>
+    </section>
+  </main>
+
+  <!-- Cart Modal -->
+  <div id="cart-modal" class="hidden fixed inset-0 bg-slate-900/50 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <h2 class="text-lg font-bold">Your Cart</h2>
+        <button onclick="toggleCart()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div id="cart-items" class="py-4 space-y-3 max-h-64 overflow-y-auto scrollbar-thin"></div>
+      <div class="border-t border-slate-100 pt-4 space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Customer Email</label>
+          <input id="checkout-email" type="email" value="alice.johnson@email.com" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div class="flex justify-between font-bold text-base">
+          <span>Total</span>
+          <span id="cart-total">₹0.00</span>
+        </div>
+        <button id="checkout-btn" onclick="placeOrder()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-sm transition">
+          Place Order
+        </button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- STRUCTURAL MARKER -->
-<div class="struct-marker">&lt;session type="support" protocol="mcp" &gt;</div>
+  <!-- Slide-Over AI Copilot Drawer -->
+  <aside id="copilot-drawer" class="fixed inset-y-0 right-0 w-full sm:w-[460px] bg-white border-l border-slate-200 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <!-- Drawer Header -->
+    <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <h2 class="font-bold text-sm tracking-wide">AI SUPPORT COPILOT</h2>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5 mono" id="telemetry-bar">MCP TOOLS: 4 | HITL GUARDRAILS: ON</p>
+      </div>
+      <button onclick="toggleCopilot(false)" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+    </div>
 
-<!-- CHAT CONTAINER -->
-<div class="chat-container" id="chatContainer">
-  <div class="messages" id="messages">
+    <!-- Active MCP Tools Strip -->
+    <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap gap-1.5">
+      <span class="mono text-[11px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">order_lookup</span>
+      <span class="mono text-[11px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">inventory_check</span>
+      <span class="mono text-[11px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">policy_search</span>
+      <span class="mono text-[11px] px-2 py-0.5 rounded bg-amber-50 border border-amber-300 text-amber-800 font-medium">cancel_order [HITL]</span>
+    </div>
 
-    <!-- WELCOME SCREEN -->
-    <div class="welcome" id="welcome">
-      <h2>SUPPORT<br>TERMINAL</h2>
-      <p>MCP-powered agent with tool delegation. The LLM decides which tools to call based on your query — no hardcoded routing.</p>
-      <div class="tools-grid">
-        <div class="tool-card">
-          <div class="tool-card-name">order_lookup</div>
-          <div class="tool-card-desc">Query orders by ID, email, or status</div>
-        </div>
-        <div class="tool-card">
-          <div class="tool-card-name">inventory_check</div>
-          <div class="tool-card-desc">Check product stock levels</div>
-        </div>
-        <div class="tool-card">
-          <div class="tool-card-name">policy_search</div>
-          <div class="tool-card-desc">RAG search over company policies</div>
-        </div>
-        <div class="tool-card">
-          <div class="tool-card-name">response_draft</div>
-          <div class="tool-card-desc">LLM-drafted customer responses</div>
-        </div>
+    <!-- Chat Messages -->
+    <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4 scrollbar-thin bg-slate-50">
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 text-sm text-slate-700 shadow-sm">
+        Hi! I'm your MCP-powered support agent. I can look up SQLite orders, verify stock, search return/warranty policies via RAG, or cancel eligible orders with your confirmation.
       </div>
     </div>
 
-  </div>
+    <!-- Quick Prompts -->
+    <div class="px-4 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
+      <button onclick="sendQuickPrompt('Where is my order ORD-1001?')" class="shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700">Track ORD-1001</button>
+      <button onclick="sendQuickPrompt('What is the return policy for electronics?')" class="shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700">Electronics Return Policy</button>
+      <button onclick="sendQuickPrompt('My order ORD-1001 is late. What compensation do you offer?')" class="shrink-0 text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700">Late Order Compensation</button>
+    </div>
 
-  <!-- SUGGESTIONS -->
-  <div class="suggestions" id="suggestions">
-    <div class="suggestions-label">Try a query</div>
-    <button class="suggestion" onclick="sendSuggestion(this)">Where is my order ORD-1001?</button>
-    <button class="suggestion" onclick="sendSuggestion(this)">Do you have Wireless Bluetooth Headphones in stock?</button>
-    <button class="suggestion" onclick="sendSuggestion(this)">What is the return policy for electronics?</button>
-    <button class="suggestion" onclick="sendSuggestion(this)">My order ORD-1001 is late. What compensation do you offer?</button>
-    <button class="suggestion" onclick="sendSuggestion(this)">Is the Running Shoes Ultra available?</button>
-    <button class="suggestion" onclick="sendSuggestion(this)">How long is the warranty on cookware?</button>
-  </div>
-</div>
+    <!-- Input Form -->
+    <form onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex gap-2">
+      <input id="chat-input" type="text" placeholder="Ask about orders, stock, policies, or cancellations..." class="flex-1 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+      <button id="send-btn" type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition">
+        Send
+      </button>
+    </form>
+  </aside>
 
-<!-- FOOTER -->
-<div class="footer">
-  <span>&lt;/session&gt; // EOF</span>
-  <span>MCP + AGENT ORCHESTRATION</span>
-</div>
+  <script>
+    let allProducts = [];
+    let currentCategory = 'all';
+    let cart = [];
+    let chatHistory = [];
 
-<!-- INPUT -->
-<div class="input-area">
-  <input
-    type="text"
-    id="chatInput"
-    placeholder="enter support query..."
-    autocomplete="off"
-    onkeydown="if(event.key==='Enter')sendMessage()"
-  >
-  <button id="sendBtn" onclick="sendMessage()">
-    <span class="btn-label">SEND</span>
-    <span>&rarr;</span>
-  </button>
-</div>
-
-<script>
-// ─── STATE ───────────────────────────────────────────────────────────────────
-let messageCount = 0;
-let totalToolCalls = 0;
-
-// ─── DOM ─────────────────────────────────────────────────────────────────────
-const messagesEl = document.getElementById('messages');
-const chatInput = document.getElementById('chatInput');
-const sendBtn = document.getElementById('sendBtn');
-const statusDot = document.getElementById('statusDot');
-const statusLabel = document.getElementById('statusLabel');
-const msgCountEl = document.getElementById('msgCount');
-const toolCountEl = document.getElementById('toolCount');
-const lastTimingEl = document.getElementById('lastTiming');
-const welcomeEl = document.getElementById('welcome');
-const suggestionsEl = document.getElementById('suggestions');
-const chatContainer = document.getElementById('chatContainer');
-
-// ─── HELPERS ─────────────────────────────────────────────────────────────────
-function timestamp() {
-  return new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-}
-
-function scrollToBottom() {
-  chatContainer.scrollTop = chatContainer.scrollHeight;
-}
-
-function setStatus(state) {
-  statusDot.className = 'status-dot';
-  if (state === 'processing') {
-    statusDot.className = 'status-dot'; // green pulsing
-    statusLabel.textContent = 'PROCESSING';
-  } else if (state === 'error') {
-    statusDot.className = 'status-dot error';
-    statusLabel.textContent = 'ERROR';
-  } else {
-    statusDot.className = 'status-dot';
-    statusLabel.textContent = 'READY';
-  }
-}
-
-function addMessage(role, content, toolCalls, timing) {
-  // Hide welcome on first message
-  if (welcomeEl) {
-    welcomeEl.style.display = 'none';
-  }
-
-  const msgDiv = document.createElement('div');
-  msgDiv.className = 'message';
-
-  // Prefix
-  const prefix = document.createElement('div');
-  prefix.className = `message-prefix ${role}`;
-  prefix.innerHTML = `[${role.toUpperCase()}] <span class="timestamp">${timestamp()}</span>`;
-  msgDiv.appendChild(prefix);
-
-  // Tool calls (before agent response)
-  if (toolCalls && toolCalls.length > 0) {
-    const toolDiv = document.createElement('div');
-    toolDiv.className = 'tool-calls';
-
-    const toolHeader = document.createElement('div');
-    toolHeader.className = 'tool-calls-header';
-    toolHeader.innerHTML = `<span class="status-dot" style="animation:none;background:#2d8a4e;"></span> TOOL DELEGATION (${toolCalls.length})`;
-    toolDiv.appendChild(toolHeader);
-
-    toolCalls.forEach(call => {
-      const callDiv = document.createElement('div');
-      callDiv.className = 'tool-call';
-      const argsStr = JSON.stringify(call.args);
-      callDiv.innerHTML = `
-        <span class="tool-call-arrow">&rarr;</span>
-        <span class="tool-call-name">${call.tool}</span>
-        <span class="tool-call-args">(${argsStr.length > 60 ? argsStr.substring(0, 60) + '...' : argsStr})</span>
-        <span class="tool-call-status"><span class="status-dot" style="animation:none;background:#2d8a4e;width:4px;height:4px;"></span></span>
-      `;
-      toolDiv.appendChild(callDiv);
-    });
-
-    msgDiv.appendChild(toolDiv);
-  }
-
-  // Body
-  const body = document.createElement('div');
-  body.className = 'message-body';
-  body.textContent = content;
-  msgDiv.appendChild(body);
-
-  // Timing
-  if (timing) {
-    const timingDiv = document.createElement('div');
-    timingDiv.className = 'timing-bar';
-    timingDiv.innerHTML = `response: <span class="timing-value">${timing.totalMs}</span>ms`;
-    msgDiv.appendChild(timingDiv);
-  }
-
-  messagesEl.appendChild(msgDiv);
-  scrollToBottom();
-}
-
-function addLoading() {
-  const loadDiv = document.createElement('div');
-  loadDiv.className = 'loading';
-  loadDiv.id = 'loadingIndicator';
-  loadDiv.innerHTML = `<span class="loading-cursor"></span> agent processing...`;
-  messagesEl.appendChild(loadDiv);
-  scrollToBottom();
-}
-
-function removeLoading() {
-  const el = document.getElementById('loadingIndicator');
-  if (el) el.remove();
-}
-
-// ─── SEND MESSAGE ────────────────────────────────────────────────────────────
-async function sendMessage() {
-  const message = chatInput.value.trim();
-  if (!message) return;
-
-  // Hide suggestions after first message
-  if (suggestionsEl) {
-    suggestionsEl.style.display = 'none';
-  }
-
-  // Update UI
-  chatInput.value = '';
-  sendBtn.disabled = true;
-  setStatus('processing');
-  messageCount++;
-  msgCountEl.textContent = messageCount;
-
-  // Show user message
-  addMessage('user', message);
-  addLoading();
-
-  try {
-    const res = await fetch('/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
-    });
-
-    removeLoading();
-
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({ message: 'Unknown error' }));
-      setStatus('error');
-      addMessage('agent', `ERROR: ${errData.message || res.statusText}`);
-      return;
+    // Currency formatter for Indian Rupees (₹)
+    function formatINR(amount) {
+      return '₹' + Number(amount || 0).toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
     }
 
-    const data = await res.json();
+    // ─── Init ────────────────────────────────────────────────────────────────
+    async function init() {
+      await Promise.all([loadProducts(), loadOrders()]);
+    }
 
-    // Update metrics
-    messageCount++;
-    msgCountEl.textContent = messageCount;
-    totalToolCalls += (data.toolCalls || []).length;
-    toolCountEl.textContent = totalToolCalls;
-    lastTimingEl.textContent = data.timing?.totalMs || '---';
+    async function loadProducts() {
+      const res = await fetch('/api/products');
+      const data = await res.json();
+      allProducts = data.products || [];
+      renderProducts();
+    }
 
-    // Show agent response
-    addMessage('agent', data.response, data.toolCalls, data.timing);
-    setStatus('ready');
+    async function loadOrders() {
+      const res = await fetch('/api/orders');
+      const data = await res.json();
+      const orders = data.orders || [];
+      document.getElementById('orders-badge').textContent = orders.length;
+      renderOrders(orders);
+    }
 
-  } catch (err) {
-    removeLoading();
-    setStatus('error');
-    addMessage('agent', `CONNECTION ERROR: ${err.message}. Is the server running?`);
-  } finally {
-    sendBtn.disabled = false;
-    chatInput.focus();
-  }
-}
+    // ─── Tabs & Filters ──────────────────────────────────────────────────────
+    function switchTab(tab) {
+      document.getElementById('view-store').classList.toggle('hidden', tab !== 'store');
+      document.getElementById('view-orders').classList.toggle('hidden', tab !== 'orders');
+      document.getElementById('tab-store').className = tab === 'store'
+        ? 'px-3.5 py-1.5 text-sm font-medium rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-3.5 py-1.5 text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('tab-orders').className = tab === 'orders'
+        ? 'px-3.5 py-1.5 text-sm font-medium rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-3.5 py-1.5 text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+      if (tab === 'orders') loadOrders();
+    }
 
-function sendSuggestion(el) {
-  chatInput.value = el.textContent;
-  sendMessage();
-}
+    function filterCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const active = btn.dataset.cat === cat;
+        btn.className = active
+          ? 'cat-btn active px-3 py-1.5 text-xs font-medium rounded-full bg-slate-900 text-white'
+          : 'cat-btn px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-100';
+      });
+      renderProducts();
+    }
 
-// Focus input on load
-chatInput.focus();
-</script>
+    // ─── Render Products ─────────────────────────────────────────────────────
+    function renderProducts() {
+      const grid = document.getElementById('products-grid');
+      const filtered = currentCategory === 'all'
+        ? allProducts
+        : allProducts.filter(p => p.category === currentCategory);
 
+      grid.innerHTML = filtered.map(p => {
+        const inStock = p.stock_quantity > 0;
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">${p.category.replace('_', ' ')}</span>
+                <span class="mono text-xs ${inStock ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50'} px-2 py-0.5 rounded font-medium">
+                  ${inStock ? `${p.stock_quantity} in stock` : 'Out of stock'}
+                </span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-base mt-2">${p.name}</h3>
+              <p class="text-xs text-slate-500 mt-1.5 line-clamp-2">${p.description}</p>
+            </div>
+            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+              <div>
+                <span class="text-lg font-bold text-slate-900">${formatINR(p.price)}</span>
+                <span class="block text-[11px] text-slate-400">${p.warranty_months > 0 ? `${p.warranty_months}m warranty` : 'Standard'}</span>
+              </div>
+              <div class="flex gap-1.5">
+                <button onclick="askAboutProduct('${p.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">
+                  Ask AI
+                </button>
+                <button ${!inStock ? 'disabled' : ''} onclick="addToCart('${p.id}')" class="px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 rounded-lg transition">
+                  + Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ─── Render Orders ───────────────────────────────────────────────────────
+    function renderOrders(orders) {
+      const container = document.getElementById('orders-list');
+      const statusColors = {
+        pending: 'bg-amber-50 text-amber-700 border-amber-200',
+        processing: 'bg-blue-50 text-blue-700 border-blue-200',
+        shipped: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        delivered: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
+        returned: 'bg-slate-100 text-slate-700 border-slate-200',
+      };
+
+      container.innerHTML = orders.map(o => `
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-3">
+              <span class="mono font-bold text-sm text-slate-900">${o.id}</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${statusColors[o.status] || 'bg-slate-100'} uppercase">
+                ${o.status}
+              </span>
+              <span class="text-xs text-slate-400">${o.customer_email}</span>
+            </div>
+            <p class="text-sm text-slate-600 mt-2">
+              ${o.items.map(i => `${i.quantity}x ${i.product_name}`).join(', ')}
+            </p>
+            <p class="text-xs text-slate-400 mt-1">
+              Total: <strong class="text-slate-700">${formatINR(o.total_amount)}</strong>
+              ${o.tracking_number ? ` • Tracking: <span class="mono">${o.tracking_number}</span>` : ''}
+            </p>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="sendQuickPrompt('Where is my order ${o.id}?')" class="px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg">
+              Track via AI
+            </button>
+            ${(o.status === 'pending' || o.status === 'processing') ? `
+              <button onclick="sendQuickPrompt('Please cancel my order ${o.id}')" class="px-3 py-1.5 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg">
+                Cancel via AI
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ─── Cart & Checkout ─────────────────────────────────────────────────────
+    function addToCart(productId) {
+      const product = allProducts.find(p => p.id === productId);
+      if (!product) return;
+      const existing = cart.find(item => item.product_id === productId);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        cart.push({ product_id: product.id, name: product.name, price: product.price, quantity: 1 });
+      }
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const totalQty = cart.reduce((sum, i) => sum + i.quantity, 0);
+      const totalAmt = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+      document.getElementById('cart-count').textContent = totalQty;
+      document.getElementById('cart-total').textContent = formatINR(totalAmt);
+
+      const itemsEl = document.getElementById('cart-items');
+      if (cart.length === 0) {
+        itemsEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Your cart is empty.</p>';
+      } else {
+        itemsEl.innerHTML = cart.map((item, idx) => `
+          <div class="flex items-center justify-between text-sm bg-slate-50 p-2.5 rounded-lg">
+            <div>
+              <p class="font-medium text-slate-800">${item.name}</p>
+              <p class="text-xs text-slate-500">${formatINR(item.price)} × ${item.quantity}</p>
+            </div>
+            <button onclick="cart.splice(${idx}, 1); updateCartUI()" class="text-xs text-rose-600 hover:underline">Remove</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function toggleCart() {
+      updateCartUI();
+      document.getElementById('cart-modal').classList.toggle('hidden');
+    }
+
+    async function placeOrder() {
+      if (cart.length === 0) return;
+      const btn = document.getElementById('checkout-btn');
+      btn.disabled = true;
+      btn.textContent = 'Placing Order...';
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customer_email: document.getElementById('checkout-email').value,
+            items: cart.map(c => ({ product_id: c.product_id, quantity: c.quantity }))
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Checkout failed');
+
+        cart = [];
+        updateCartUI();
+        toggleCart();
+        await Promise.all([loadProducts(), loadOrders()]);
+        switchTab('orders');
+        sendQuickPrompt(`I just placed order ${data.order.id}. Can you confirm its status and estimated delivery?`);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Place Order';
+      }
+    }
+
+    // ─── AI Copilot Drawer + HITL Guardrails ─────────────────────────────────
+    function toggleCopilot(open) {
+      const drawer = document.getElementById('copilot-drawer');
+      if (open) drawer.classList.remove('translate-x-full');
+      else drawer.classList.add('translate-x-full');
+    }
+
+    function askAboutProduct(name) {
+      sendQuickPrompt(`Is ${name} in stock and what warranty does it have?`);
+    }
+
+    function sendQuickPrompt(text) {
+      toggleCopilot(true);
+      document.getElementById('chat-input').value = text;
+      sendMessage(text, false);
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendMessage(text, false);
+    }
+
+    function confirmPendingAction(cardId, orderId) {
+      const card = document.getElementById(cardId);
+      if (card) {
+        card.innerHTML = `<div class="text-xs mono text-emerald-700 font-semibold">✓ Approved by user — executing cancel_order(${orderId})...</div>`;
+      }
+      sendMessage(`Yes, I confirm. Please cancel order ${orderId} now.`, true);
+    }
+
+    function abortPendingAction(cardId, orderId) {
+      const card = document.getElementById(cardId);
+      if (card) {
+        card.innerHTML = `<div class="text-xs mono text-slate-500">✕ Cancellation aborted by user. Order ${orderId} remains active.</div>`;
+      }
+    }
+
+    function extractCitations(tools) {
+      const sources = new Set();
+      for (const t of tools) {
+        if (t.tool === 'policy_search' && typeof t.result === 'string') {
+          for (const line of t.result.split('\n')) {
+            if (line.startsWith('[Source:') && line.includes('Relevance:')) {
+              const clean = line.slice(8, line.endsWith(']') ? -1 : undefined);
+              const parts = clean.split(', Relevance:');
+              if (parts.length === 2) {
+                sources.add(`${parts[0].trim()} (${parts[1].trim()})`);
+              }
+            }
+          }
+        }
+      }
+      return Array.from(sources);
+    }
+
+    async function sendMessage(text, confirmed = false) {
+      const container = document.getElementById('chat-messages');
+      const sendBtn = document.getElementById('send-btn');
+      sendBtn.disabled = true;
+
+      container.innerHTML += `
+        <div class="flex justify-end">
+          <div class="bg-indigo-600 text-white rounded-xl rounded-tr-none px-4 py-2.5 text-sm max-w-[85%] shadow-sm">
+            ${escapeHtml(text)}
+          </div>
+        </div>
+      `;
+
+      const loadingId = 'loading-' + Date.now();
+      container.innerHTML += `
+        <div id="${loadingId}" class="text-xs mono text-slate-400 animate-pulse">
+          Agent thinking & delegating MCP tools...
+        </div>
+      `;
+      container.scrollTop = container.scrollHeight;
+
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, history: chatHistory, confirmed })
+        });
+        const data = await res.json();
+        document.getElementById(loadingId)?.remove();
+
+        if (!res.ok) throw new Error(data.message || data.error || 'Request failed');
+
+        chatHistory.push({ role: 'user', content: text });
+        chatHistory.push({ role: 'assistant', content: data.response });
+
+        const tools = data.toolCalls || [];
+        document.getElementById('telemetry-bar').textContent =
+          `TOOLS CALLED: ${tools.length} | LATENCY: ${data.timing?.totalMs ?? 0} ms`;
+
+        const toolBadges = tools.length > 0
+          ? `<div class="mb-2 pb-2 border-b border-slate-100 space-y-1">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">MCP Tool Delegation</span>
+              ${tools.map(t => `
+                <div class="mono text-[11px] bg-slate-900 text-emerald-400 px-2.5 py-1 rounded overflow-x-auto">
+                  → ${escapeHtml(t.tool)}(${escapeHtml(JSON.stringify(t.args))})
+                </div>
+              `).join('')}
+            </div>`
+          : '';
+
+        const citations = extractCitations(tools);
+        const citationHtml = citations.length > 0
+          ? `<div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 w-full">RAG Sources</span>
+              ${citations.map(c => `
+                <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  📄 ${escapeHtml(c)}
+                </span>
+              `).join('')}
+            </div>`
+          : '';
+
+        let hitlCardHtml = '';
+        if (data.pendingAction && data.pendingAction.tool === 'cancel_order') {
+          const pa = data.pendingAction;
+          const cardId = 'hitl-' + Date.now();
+          hitlCardHtml = `
+            <div id="${cardId}" class="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-300 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">⚠️ Human-in-the-Loop Approval</span>
+                <span class="mono text-xs font-bold text-amber-900">${escapeHtml(pa.order_id)}</span>
+              </div>
+              <div class="text-xs text-amber-900 space-y-1">
+                <div><strong>Refund Amount:</strong> ${formatINR(pa.total_amount)}</div>
+                <div><strong>Items to Restock:</strong> ${pa.items.map(i => `${i.quantity}x ${escapeHtml(i.product_name)}`).join(', ')}</div>
+              </div>
+              <div class="flex gap-2 pt-1">
+                <button onclick="confirmPendingAction('${cardId}', '${escapeHtml(pa.order_id)}')" class="flex-1 py-1.5 px-3 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg transition">
+                  Confirm Cancellation
+                </button>
+                <button onclick="abortPendingAction('${cardId}', '${escapeHtml(pa.order_id)}')" class="py-1.5 px-3 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-medium rounded-lg transition">
+                  Abort
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        container.innerHTML += `
+          <div class="bg-white border border-slate-200 rounded-xl rounded-tl-none p-3.5 text-sm text-slate-800 shadow-sm max-w-[92%]">
+            ${toolBadges}
+            <div class="whitespace-pre-wrap leading-relaxed">${escapeHtml(data.response)}</div>
+            ${citationHtml}
+            ${hitlCardHtml}
+          </div>
+        `;
+
+        if (tools.some(t => t.tool === 'cancel_order')) {
+          await Promise.all([loadProducts(), loadOrders()]);
+        }
+      } catch (err) {
+        document.getElementById(loadingId)?.remove();
+        container.innerHTML += `
+          <div class="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-xs mono">
+            ERROR: ${escapeHtml(err.message)}
+          </div>
+        `;
+      } finally {
+        sendBtn.disabled = false;
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    init();
+  </script>
 </body>
 </html>

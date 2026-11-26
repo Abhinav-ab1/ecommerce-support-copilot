@@ -1,15 +1,3 @@
-/**
- * Express chat endpoint — the HTTP API layer.
- *
- * POST /chat
- *   Body: { message: string, history?: { role, content }[] }
- *   Returns: { response, toolCalls, timing }
- *
- * This is how external clients interact with the agent.
- * The endpoint passes the message to the orchestrator, which handles
- * all tool calling and LLM interaction internally.
- */
-
 import { Router, type Request, type Response } from "express";
 import { orchestrate, type ConversationMessage } from "../agent/orchestrator.js";
 
@@ -18,13 +6,14 @@ export const chatRouter = Router();
 interface ChatRequest {
   message: string;
   history?: ConversationMessage[];
+  confirmed?: boolean;
 }
 
 chatRouter.post("/chat", async (req: Request, res: Response) => {
   const startTime = Date.now();
 
   try {
-    const { message, history } = req.body as ChatRequest;
+    const { message, history, confirmed } = req.body as ChatRequest;
 
     if (!message || typeof message !== "string" || message.trim().length === 0) {
       res.status(400).json({
@@ -33,9 +22,15 @@ chatRouter.post("/chat", async (req: Request, res: Response) => {
       return;
     }
 
-    console.log(`\n[Chat] Received: "${message}"`);
+    console.log(
+      `\n[Chat] Received: "${message}"${confirmed ? " [CONFIRMED]" : ""}`
+    );
 
-    const result = await orchestrate(message.trim(), history || []);
+    const result = await orchestrate(
+      message.trim(),
+      history || [],
+      Boolean(confirmed)
+    );
 
     const elapsed = Date.now() - startTime;
     console.log(
@@ -45,6 +40,7 @@ chatRouter.post("/chat", async (req: Request, res: Response) => {
     res.json({
       response: result.response,
       toolCalls: result.toolCalls,
+      pendingAction: result.pendingAction,
       timing: {
         totalMs: elapsed,
       },
